@@ -3,6 +3,7 @@ import json
 import os
 import hashlib
 import time
+from src import auth_providers
 
 ACCOUNTS_FILE = "gostudios_accounts.json"
 SESSION_FILE = "gostudios_session.json"
@@ -22,6 +23,7 @@ class GoStudiosAccount:
         self.success_msg = ""
         self.success_timer = 0
         self.cursor_blink = 0
+        self.provider_rects = {}
         self.load_accounts()
         self.load_session()
 
@@ -218,6 +220,15 @@ class GoStudiosAccount:
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             mx, my = event.pos
+            # Provider sign-in buttons
+            for pid, rect in self.provider_rects.items():
+                if rect.collidepoint(mx, my):
+                    ok, msg = auth_providers.sign_in(pid, self)
+                    if ok:
+                        return "logged_in"
+                    self.error_msg = msg
+                    self.error_timer = 120
+                    return True
             W, H = pygame.display.get_surface().get_size() if hasattr(pygame, 'display') else (1280, 720)
             try:
                 W, H = pygame.display.get_surface().get_size()
@@ -316,6 +327,20 @@ class GoStudiosAccount:
         link_y = btn_y + 52
         link = small_font.render("No account? Press TAB to register", True, (100, 160, 100))
         screen.blit(link, (hx, link_y))
+
+        # Social / provider sign-in buttons
+        sep = small_font.render("— or continue with —", True, (90, 120, 90))
+        screen.blit(sep, (hx + btn_w // 2 - sep.get_width() // 2, link_y + 26))
+        self.provider_rects = {}
+        p_y = link_y + 50
+        pw = (box_w - 48 - 16) // 3
+        for i, (pid, p) in enumerate(auth_providers.PROVIDERS.items()):
+            px = hx + i * (pw + 8)
+            r = pygame.Rect(px, p_y, pw, 34)
+            self.provider_rects[pid] = r
+            pygame.draw.rect(screen, p["color"], r, border_radius=5)
+            label = small_font.render(p["short"], True, (8, 12, 8))
+            screen.blit(label, label.get_rect(center=r.center))
 
     def _draw_register(self, screen, font, small_font, bx, by, box_w):
         hx = bx + 24

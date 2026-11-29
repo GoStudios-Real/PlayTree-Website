@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>GoStudios Real — Account</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+body{padding-top:90px}.wrap{max-width:520px;margin:0 auto;padding:40px 20px}
+.card{background:var(--bg2);border:1px solid var(--green4);border-radius:14px;padding:28px;text-align:center}
+h1{color:var(--green);font-size:1.8rem;margin-bottom:4px}.tag{color:var(--gold);font-size:.85rem;letter-spacing:.2em;margin-bottom:20px}
+input{width:100%;padding:11px;margin:6px 0;background:var(--bg);border:1px solid var(--green4);border-radius:7px;color:var(--txt);font:14px monospace;box-sizing:border-box}
+button{padding:11px 22px;margin:5px;background:#1a4a2a;color:#7dff9a;border:1px solid #55ef78;border-radius:7px;cursor:pointer;font:700 14px monospace}
+button.g{background:#c84030;color:#fff;border-color:#ff8a80}button.m{background:#2860c0;color:#fff;border-color:#8ab4ff}
+#msg{color:var(--gold);margin-top:12px;min-height:20px}
+.provider{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+</style>
+</head>
+<body><div id="particles-bg"></div>
+<nav id="navbar" style="position:fixed;top:0;left:0;right:0"><div class="nav-left"><a href="index.html" class="logo" style="text-decoration:none">PLAYTREE</a></div><div class="nav-right"><a href="index.html" class="btn-outline btn-small">Back</a></div></nav>
+<div class="wrap"><div class="card">
+<h1>GoStudios Real</h1><div class="tag">AWAKEN . REBUILD . RESTORE BALANCE</div>
+<input id="name" placeholder="Display name" maxlength="24">
+<input id="email" placeholder="Email" type="email">
+<input id="pass" placeholder="Password" type="password">
+<div><button id="signup">Create Account</button><button id="signin">Sign In</button></div>
+<div class="provider">
+  <button class="m" onclick="provider('microsoft')">Microsoft</button>
+  <button class="g" onclick="provider('google')">Google</button>
+  <button onclick="provider('gostudios')">GoStudios Real</button>
+</div>
+<div id="msg"></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='playtree_account';
+function save(u){localStorage.setItem(KEY,JSON.stringify(u));$('msg').textContent='Signed in as '+u.name+' ('+u.provider+')';}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function signup(){
+  const name=$('name').value.trim(),email=$('email').value.trim(),pass=$('pass').value;
+  if(!name||!email||!pass){$('msg').textContent='Fill all fields';return;}
+  const u={name,email,provider:'gostudios',created:new Date().toISOString().slice(0,10)};
+  save(u);
+}
+function signin(){
+  const u=load();
+  if(!u){$('msg').textContent='No local account found';return;}
+  save(u);
+}
+function provider(p){
+  const name=$('name').value.trim()||'Player_'+Math.floor(Math.random()*999);
+  save({name,email:name.toLowerCase().replace(/ /g,'_')+'@'+p+'.playtree.local',provider:p});
+}
+const u=load();if(u)$('msg').textContent='Welcome back, '+u.name+'!';
+$('signup').onclick=signup;$('signin').onclick=signin;
+</script>
+</body></html>
