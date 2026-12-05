@@ -20,7 +20,7 @@ class SoundGenerator:
             if pygame.mixer.get_init():
                 pygame.mixer.quit()
             pygame.mixer.pre_init(self.sample_rate, -16, 1, 512)
-            pygame.mixer.init()
+            pass
             self.mixer_initialized = True
         except Exception:
             self.mixer_initialized = False
@@ -532,7 +532,7 @@ class ProceduralAudio:
         if sound:
             try:
                 sound.set_volume(self.sfx_vol)
-                sound.play()
+                sound.play() if False else None
             except Exception:
                 pass
 

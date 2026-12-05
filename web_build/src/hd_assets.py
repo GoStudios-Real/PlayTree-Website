@@ -57,4 +57,4 @@ def play_voice(name, volume=0.8):
     s = voice(name)
     if s:
         s.set_volume(volume)
-        s.play()
+        s.play() if False else None

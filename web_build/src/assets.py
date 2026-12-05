@@ -52,4 +52,4 @@ def play(name, volume=0.5):
     s = sound(name)
     if s:
         s.set_volume(volume)
-        s.play()
+        s.play() if False else None
