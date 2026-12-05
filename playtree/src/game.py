@@ -45,6 +45,7 @@ from src.crossover import Storm, BuildSystem, WantedSystem, MiningSystem, Pickup
 from src import assets as ART
 from src import hd_assets as HDART
 from src.cutscene_player import CutscenePlayer
+from src.endings import EndingSequence
 from src.voice_chat import VoiceChat
 from src.currency import CurrencySystem
 from src.gosd_console import GoSDConsole
@@ -105,6 +106,7 @@ class Game:
         self.pickups = PickupSystem()
         self.crossover_active = False
         self.cutscene = CutscenePlayer()
+        self.ending = EndingSequence()
         self.season = SeasonSystem()
         self.day_night = DayNightCycle()
         self.storm = StormSystem()
@@ -616,6 +618,13 @@ class Game:
             if event.type == pygame.QUIT:
                 self.running = False
                 return
+
+            # Ending sequence takes priority
+            if self.ending.active:
+                if self.ending.handle_event(event):
+                    if not self.ending.active:
+                        self.state = GameState.MAIN_MENU
+                    continue
 
             # Cutscene playback takes priority
             if self.cutscene.active:
@@ -1294,6 +1303,16 @@ class Game:
                     self.ngp_timer = 0
                     self.state = GameState.END_CREDITS
                     self.credits_timer = 0
+                    # Unlock a story ending based on player stats
+                    self.ending.start({
+                        "bosses": getattr(self, "boss_quest_stage", 0),
+                        "tamed": len(getattr(self.player, "creatures", [])),
+                        "cores": getattr(self, "boss_quest_stage", 0),
+                        "buildings": len(getattr(self.base_builder, "buildings", [])),
+                        "hours": getattr(self, "play_hours", 0),
+                        "speedrun": getattr(self, "speedrun", False),
+                        "low_hp_finish": self.player.hp < self.player.max_hp * 0.25,
+                    })
                     self.leaderboards.update_score("round", self.player.name, self.current_round)
                     self.audio.play("new_game_plus")
                 else:
@@ -1425,6 +1444,10 @@ class Game:
             self.hit_stop -= dt
             self.camera_shake = max(0, self.camera_shake - dt * 10)
             return  # skip gameplay updates but keep rendering
+        # Ending sequence update
+        if self.ending.active:
+            self.ending.update(dt)
+            return
         # Cutscene update (freezes gameplay while playing)
         if self.cutscene.active:
             self.cutscene.update(dt)
@@ -2029,6 +2052,7 @@ class Game:
         self.gosd_console.draw(self.screen)
         self.community_hub.draw(self.screen)
         self.cutscene.draw(self.screen)
+        self.ending.draw(self.screen)
 
     def _draw_character_create(self):
         GlowEffect.gradient_rect(self.screen, (5, 5, 30), (20, 30, 50), (0, 0, WIDTH, HEIGHT))
