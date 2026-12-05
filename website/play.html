@@ -37,7 +37,7 @@ let mode='story',M=MODES.story;
 function setMode(m){mode=m;M=MODES[m];reset();msg('MODE: '+M.name,2)}
 
 // world
-let px,py,pvx,pvy,hp,maxhp,xp,level,combo,comboT,kills,bossHp,bossActive,proj,parts,tokens,t,dt,last,msgs,sfx;
+let px,py,pvx,pvy,hp,maxhp,xp,level,combo,comboT,kills,bossHp,bossActive,proj,parts,tokens,t,dt,msgs,sfx;
 function reset(){px=W/2;py=H/2;hp=maxhp=100;xp=0;level=1;combo=0;comboT=0;kills=0;bossHp=300;bossActive=false;proj=[];parts=[];tokens=[];msgs=[];sfx=[];
  enemies=[];for(let i=0;i<M.enemies;i++)enemies.push({x:Math.random()*W,y:Math.random()*H,hp:30,max:30,flash:0,type:i%6});}
 let enemies=[];reset();
