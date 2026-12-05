@@ -38,8 +38,9 @@ const steps=['Loading game engine...','Growing the PlayTree...','Loading worlds.
 let p=0,i=0;
 const t=setInterval(()=>{p+=3+Math.random()*4;bar.style.width=Math.min(100,p)+'%';const s=Math.min(Math.floor(p/100*steps.length),steps.length-1);if(s!==i){i=s;status.textContent=steps[s];}
  if(p>=100){clearInterval(t);status.textContent='Ready to play';play.style.display='block';}},100);
-play.onclick=()=>{loader.style.opacity='0';setTimeout(()=>loader.style.display='none',500);frame.src='web/index.html';frame.focus();
+play.onclick=()=>{loader.style.opacity='0';setTimeout(()=>loader.style.display='none',500);frame.src='web/index.html?v=232';frame.focus();
   // request fullscreen on mobile
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}catch(e){}};
 </script>
 </body></html>
+
