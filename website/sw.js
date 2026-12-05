@@ -11,7 +11,7 @@ const ASSETS = [
   'store.html',
   'servers.html',
   'minigames.html',
-  'tv.html',\n  'web.html',\n  'voice.html',\n  'cinematics.html',\n  'account.html',\n  'mobile.html',\n  'assets/hd/cutscenes/chapter_intro.gif',\n  'assets/hd/cutscenes/story_corruption.gif',\n  'assets/hd/cutscenes/boss_intro.gif',\n  'assets/hd/cutscenes/victory.gif',\n  'web/index.html',\n  'web/playtree.tar.gz',
+  'tv.html',\n  'web.html',\n  'voice.html',\n  'cinematics.html',\n  'account.html',\n  'mobile.html',\n  'play.html',\n  'assets/hd/cutscenes/chapter_intro.gif',\n  'assets/hd/cutscenes/story_corruption.gif',\n  'assets/hd/cutscenes/boss_intro.gif',\n  'assets/hd/cutscenes/victory.gif',\n  'web/index.html',\n  'web/playtree.tar.gz',
   'connect.html',
   'studio.html',
   'trailer.html',
@@ -58,6 +58,7 @@ self.addEventListener('fetch', e => {
     try { return await fetch(e.request); } catch (_) { return cached || Response.error(); }
   })());
 });
+
 
 
 

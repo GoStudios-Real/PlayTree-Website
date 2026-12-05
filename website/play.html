@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>PLAYTREE — Browser Edition</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#040e08;overflow:hidden;font-family:'Segoe UI',monospace;color:#55ef78}
+#top{position:fixed;top:0;left:0;right:0;height:46px;background:rgba(4,18,10,.95);display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:20;border-bottom:1px solid #1a4a2a}
+#top a{color:#e0c66a;text-decoration:none;font-size:.85rem}
+canvas{display:block;width:100vw;height:calc(100vh - 46px);touch-action:none}
+#ui{position:fixed;z-index:10;pointer-events:none}
+#hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);color:#6a8a70;font-size:.7rem;z-index:10;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="top"><span>PLAYTREE — Browser Edition</span><a href="index.html">✕ Exit</a></div>
+<canvas id="game"></canvas>
+<div id="hint">WASD move · Mouse click attack · E talk · 1/2/3 modes · Touch: drag to move, tap to attack</div>
+<script>
+const c=document.getElementById('game'),x=c.getContext('2d');
+let W,H;function resize(){W=c.width=innerWidth;H=c.height=innerHeight-46}addEventListener('resize',resize);resize();
+
+const KEYS={};addEventListener('keydown',e=>{KEYS[e.key.toLowerCase()]=true;if(['1','2','3'].includes(e.key))setMode(['story','online','sandbox'][+e.key-1]);if(e.key.toLowerCase()==='e')talk();});
+addEventListener('keyup',e=>KEYS[e.key.toLowerCase()]=false);
+let mx=W/2,my=H/2;c.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY-46});c.addEventListener('mousedown',e=>attack());
+// touch
+let touchStart=null;c.addEventListener('touchstart',e=>{e.preventDefault();touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};mx=e.touches[0].clientX;my=e.touches[0].clientY-46;attack();},{passive:false});
+c.addEventListener('touchmove',e=>{e.preventDefault();mx=e.touches[0].clientX;my=e.touches[0].clientY-46;},{passive:false});
+
+const MODES={
+ story:{name:'STORY',sky:'#0a1e0c',accent:'#55ef78',enemies:6,boss:true,tree:true},
+ online:{name:'ONLINE',sky:'#1e0a28',accent:'#c878ff',enemies:8,boss:false,tree:false},
+ sandbox:{name:'SANDBOX',sky:'#0a2832',accent:'#78dcff',enemies:0,boss:false,tree:true},
+};
+let mode='story',M=MODES.story;
+function setMode(m){mode=m;M=MODES[m];reset();msg('MODE: '+M.name,2)}
+
+// world
+let px,py,pvx,pvy,hp,maxhp,xp,level,combo,comboT,kills,bossHp,bossActive,proj,parts,tokens,t,dt,last,msgs,sfx;
+function reset(){px=W/2;py=H/2;hp=maxhp=100;xp=0;level=1;combo=0;comboT=0;kills=0;bossHp=300;bossActive=false;proj=[];parts=[];tokens=[];msgs=[];sfx=[];
+ enemies=[];for(let i=0;i<M.enemies;i++)enemies.push({x:Math.random()*W,y:Math.random()*H,hp:30,max:30,flash:0,type:i%6});}
+let enemies=[];reset();
+
+function msg(text,dur=2){msgs.push({text,t:dur})}
+function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=40+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.6,color})}}
+function attack(){
+ let a=Math.atan2(my-(py),mx-(px));proj.push({x:px,y:py,vx:Math.cos(a)*420,vy:Math.sin(a)*420,life:.4,dmg:10+level*2});
+ for(let i=0;i<4;i++)parts.push({x:px,y:py,vx:Math.cos(a+i)*60,vy:Math.sin(a+i)*60,life:.2,color:'#ffffaa'});
+}
+function talk(){let near=npcs.find(n=>Math.hypot(n.x-px,n.y-py)<70);if(near){msg(near.name+': '+near.line);near.idx=(near.idx+1)%near.lines.length;near.line=near.lines[near.idx]}}
+const npcs=[{name:'Elder Thorne',x:200,y:200,idx:0,lines:['Welcome, young one. The PlayTree once connected all lands.','Corruption has shattered our world.','Gather Tree Energy to restore the roots.']}];
+
+function update(d){
+ t+=d;comboT=Math.max(0,comboT-d);
+ // movement
+ let dx=0,dy=0;if(KEYS['w']||KEYS['arrowup'])dy--;if(KEYS['s']||KEYS['arrowdown'])dy++;if(KEYS['a']||KEYS['arrowleft'])dx--;if(KEYS['d']||KEYS['arrowright'])dx++;
+ if(dx||dy){let l=Math.hypot(dx,dy);px+=dx/l*180*d;py+=dy/l*180*d}
+ px=Math.max(20,Math.min(W-20,px));py=Math.max(20,Math.min(H-20,py));
+ // projectiles
+ for(let i=proj.length-1;i>=0;i--){let p=proj[i];p.x+=p.vx*d;p.y+=p.vy*d;p.life-=d;
+  for(let j=enemies.length-1;j>=0;j--){let e=enemies[j];if(Math.hypot(e.x-p.x,e.y-p.y)<22){e.hp-=p.dmg;e.flash=.15;burst(e.x,e.y,'#ff6b6b',6);proj.splice(i,1);
+   if(e.hp<=0){kills++;combo++;comboT=2;let gain=25+Math.min(combo-1,9)*6;xp+=gain;burst(e.x,e.y,'#ffd76a',14);msg('+'+gain+' XP'+(combo>2?'  '+combo+'x COMBO!':''));enemies.splice(j,1);
+    if(kills===8&&M.boss&&!bossActive){bossActive=true;msg('ROOT TITAN AWAKENS!',3)}
+   }break}}
+  if(p.life<=0)proj.splice(i,1)}
+ // boss
+ if(bossActive){
+  let bx=W/2,by=100;
+  for(let i=proj.length-1;i>=0;i--){let p=proj[i];if(Math.hypot(bx-p.x,by-p.y)<45){bossHp-=p.dmg;proj.splice(i,1);burst(bx,by,'#ff4040',8);
+   if(bossHp<=0){bossActive=false;msg('CORE RESTORED! ENDING: THE RESTORER',5);burst(bx,by,'#55ef78',40)}}}
+ }
+ // enemies chase + damage
+ if(mode!=='sandbox')for(let e of enemies){let a=Math.atan2(py-e.y,px-e.x);e.x+=Math.cos(a)*45*d;e.y+=Math.sin(a)*45*d;e.flash=Math.max(0,e.flash-d);
+  if(Math.hypot(e.x-px,e.y-py)<24){hp-=.5;if(hp<=0){msg('You fell... restarting');reset()}}}
+ // particles
+ for(let i=parts.length-1;i>=0;i--){let p=parts[i];p.x+=p.vx*d;p.y+=p.vy*d;p.life-=d;if(p.life<=0)parts.splice(i,1)}
+ for(let i=msgs.length-1;i>=0;i--){msgs[i].t-=d;if(msgs[i].t<=0)msgs.splice(i,1)}
+ if(xp>level*100){xp-=level*100;level++;hp=maxhp+=20;msg('LEVEL '+level+'!',2)}
+}
+
+function draw(){
+ x.fillStyle=M.sky;x.fillRect(0,0,W,H);
+ // grid tiles (Minecraft-ish)
+ x.strokeStyle='rgba(85,239,120,.05)';for(let i=0;i<W;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke()}for(let i=0;i<H;i+=64){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke()}
+ // tree
+ if(M.tree){x.fillStyle='#3a2a18';x.fillRect(W/2-12,H-160,24,160);
+  for(let [dx,dy,r] of [[0,-30,50],[-40,10,35],[40,10,35]]){x.fillStyle='#2f8f45';x.beginPath();x.arc(W/2+dx,H-170+dy,r,0,7);x.fill();x.fillStyle='#55ef78';x.beginPath();x.arc(W/2+dx,H-180+dy,r*.6,0,7);x.fill()}}
+ // NPCs
+ for(let n of npcs){x.fillStyle='#c8a080';x.beginPath();x.arc(n.x,n.y,10,0,7);x.fill();x.fillStyle='#ddd';x.font='12px monospace';x.textAlign='center';x.fillText(n.name,n.x,n.y-16);
+  if(Math.hypot(n.x-px,n.y-py)<70){x.fillStyle='#ffd76a';x.fillText('E: Talk',n.x,n.y+24)}}
+ // enemies
+ for(let e of enemies){x.fillStyle=e.flash>0?'#fff':'#8a2a3a';x.beginPath();x.arc(e.x,e.y,14,0,7);x.fill();x.fillStyle='#f55';x.beginPath();x.arc(e.x-5,e.y-3,2,0,7);x.fill();x.beginPath();x.arc(e.x+5,e.y-3,2,0,7);x.fill();
+  x.fillStyle='#333';x.fillRect(e.x-14,e.y-22,28,4);x.fillStyle='#5f5';x.fillRect(e.x-14,e.y-22,28*(e.hp/e.max),4)}
+ // boss
+ if(bossActive){let bx=W/2,by=100;x.fillStyle='#5a1f14';x.fillRect(bx-40,by-40,80,90);x.fillStyle='#f44';x.beginPath();x.arc(bx-14,by-10,6,0,7);x.fill();x.beginPath();x.arc(bx+14,by-10,6,0,7);x.fill();
+  x.fillStyle='#333';x.fillRect(bx-80,by-65,160,7);x.fillStyle='#f44';x.fillRect(bx-80,by-65,160*(bossHp/300),7);x.fillStyle='#fff';x.font='14px monospace';x.fillText('ROOT TITAN',bx,by-72)}
+ // projectiles / particles
+ for(let p of proj){x.fillStyle='#ffff99';x.beginPath();x.arc(p.x,p.y,5,0,7);x.fill()}
+ for(let p of parts){x.globalAlpha=Math.max(0,p.life*2);x.fillStyle=p.color;x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}x.globalAlpha=1;
+ // player
+ x.fillStyle=M.accent;x.beginPath();x.arc(px,py,12,0,7);x.fill();x.fillStyle='#f0d0a0';x.beginPath();x.arc(px,py-14,7,0,7);x.fill();
+ // HUD
+ x.fillStyle='#0a1a10';x.fillRect(10,10,220,46);x.fillStyle='#333';x.fillRect(20,20,200,10);x.fillStyle='#5f5';x.fillRect(20,20,200*(hp/maxhp),10);
+ x.fillStyle='#8cf';x.fillRect(20,36,200*(xp/(level*100)),5);
+ x.fillStyle=M.accent;x.font='14px monospace';x.textAlign='left';x.fillText('HP '+Math.ceil(hp)+'  LV '+level+'  '+M.name,20,58);
+ if(combo>1){x.fillStyle='#ffd76a';x.font='22px monospace';x.fillText(combo+'x COMBO',W-140,40)}
+ // messages
+ x.textAlign='center';for(let i=0;i<msgs.length;i++){let m=msgs[i];x.globalAlpha=Math.min(1,m.t);x.fillStyle='#ffd76a';x.font='18px monospace';x.fillText(m.text,W/2,90+i*24)}x.globalAlpha=1;
+}
+let last=performance.now();function loop(now){dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body></html>
