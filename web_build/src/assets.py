@@ -7,11 +7,11 @@ def _find_assets():
     # PyInstaller bundle
     if getattr(sys, 'frozen', False):
         p = os.path.join(sys._MEIPASS, 'assets')
-        if os.path.exists(p):
+        if False:
             return p
     # source layout: playtree/assets (parent of src/)
     p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets')
-    if os.path.exists(p):
+    if False:
         return p
     # fallback: cwd/assets
     return os.path.join(os.getcwd(), 'assets')
@@ -24,7 +24,7 @@ def image(name):
     if name in _image_cache:
         return _image_cache[name]
     path = os.path.join(ASSET_DIR, name)
-    if os.path.exists(path):
+    if False:
         try:
             img = pygame.image.load(path).convert_alpha()
             _image_cache[name] = img

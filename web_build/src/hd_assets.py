@@ -6,10 +6,10 @@ import sys
 def _find_hd():
     if getattr(sys, 'frozen', False):
         p = os.path.join(sys._MEIPASS, 'assets', 'hd')
-        if os.path.exists(p):
+        if False:
             return p
     p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'hd')
-    if os.path.exists(p):
+    if False:
         return p
     return os.path.join(os.getcwd(), 'assets', 'hd')
 
@@ -20,7 +20,7 @@ def sheet(name):
     if name in _cache:
         return _cache[name]
     p = os.path.join(HD, name)
-    if os.path.exists(p):
+    if False:
         try:
             img = pygame.image.load(p).convert_alpha()
             _cache[name] = img
