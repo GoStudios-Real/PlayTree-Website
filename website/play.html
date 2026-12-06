@@ -21,7 +21,7 @@ canvas{display:block;width:100vw;height:calc(100vh - 46px);touch-action:none}
 const c=document.getElementById('game'),x=c.getContext('2d');
 let W,H;function resize(){W=c.width=innerWidth;H=c.height=innerHeight-46}addEventListener('resize',resize);resize();
 
-const KEYS={};addEventListener('keydown',e=>{KEYS[e.key.toLowerCase()]=true;if(['1','2','3'].includes(e.key))setMode(['story','online','sandbox'][+e.key-1]);if(e.key.toLowerCase()==='e')talk();});
+const KEYS={};addEventListener('keydown',e=>{KEYS[e.key.toLowerCase()]=true;if(['1','2','3'].includes(e.key))setMode(['story','online','sandbox'][+e.key-1]);if(e.key.toLowerCase()==='e')talk();if(e.key.toLowerCase()==='x')dancing=!dancing;});addEventListener('hashchange',()=>{dancing=location.hash.includes('dance')});
 addEventListener('keyup',e=>KEYS[e.key.toLowerCase()]=false);
 let mx=W/2,my=H/2;c.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY-46});c.addEventListener('mousedown',e=>attack());
 // touch
@@ -34,6 +34,7 @@ const MODES={
  sandbox:{name:'SANDBOX',sky:'#0a2832',accent:'#78dcff',enemies:0,boss:false,tree:true},
 };
 let mode='story',M=MODES.story;
+let dancing=false;if(location.hash.includes('dance'))dancing=true;
 function setMode(m){mode=m;M=MODES[m];reset();msg('MODE: '+M.name,2)}
 
 // world
@@ -87,8 +88,8 @@ function draw(){
  if(M.tree){x.fillStyle='#3a2a18';x.fillRect(W/2-12,H-160,24,160);
   for(let [dx,dy,r] of [[0,-30,50],[-40,10,35],[40,10,35]]){x.fillStyle='#2f8f45';x.beginPath();x.arc(W/2+dx,H-170+dy,r,0,7);x.fill();x.fillStyle='#55ef78';x.beginPath();x.arc(W/2+dx,H-180+dy,r*.6,0,7);x.fill()}}
  // NPCs
- for(let n of npcs){x.fillStyle='#c8a080';x.beginPath();x.arc(n.x,n.y,10,0,7);x.fill();x.fillStyle='#ddd';x.font='12px monospace';x.textAlign='center';x.fillText(n.name,n.x,n.y-16);
-  if(Math.hypot(n.x-px,n.y-py)<70){x.fillStyle='#ffd76a';x.fillText('E: Talk',n.x,n.y+24)}}
+ for(let n of npcs){let nd=n.y+(dancing?Math.sin(performance.now()/45+n.idx*2)*14:0);x.fillStyle='#c8a080';x.beginPath();x.arc(n.x,nd,10,0,7);x.fill();x.fillStyle='#ddd';x.font='12px monospace';x.textAlign='center';x.fillText(n.name,n.x,nd-16);
+  if(Math.hypot(n.x,nd-px)<70){x.fillStyle='#ffd76a';x.fillText('E: Talk',n.x,nd+24)}}
  // enemies
  for(let e of enemies){x.fillStyle=e.flash>0?'#fff':'#8a2a3a';x.beginPath();x.arc(e.x,e.y,14,0,7);x.fill();x.fillStyle='#f55';x.beginPath();x.arc(e.x-5,e.y-3,2,0,7);x.fill();x.beginPath();x.arc(e.x+5,e.y-3,2,0,7);x.fill();
   x.fillStyle='#333';x.fillRect(e.x-14,e.y-22,28,4);x.fillStyle='#5f5';x.fillRect(e.x-14,e.y-22,28*(e.hp/e.max),4)}
